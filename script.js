@@ -8,7 +8,43 @@ const movieList = document.querySelector("#movieList");
 
 const emptyMessage = document.querySelector("#emptyMessage");
 
-let movies = []
+const searchInput = document.querySelector('#movieSearch');
+
+const genreFilter = document.querySelector('#genreFilter');
+const watchedFilter = document.querySelector('#watchedFilter');
+
+const resetButton = document.querySelector('#resetFilter');
+
+
+// sessionStorage.setItem("nameuser", "Анна Иванова");
+
+// const name = sessionStorage.getItem("nameuser");
+
+// console.log(name);
+
+
+
+resetButton.addEventListener("click", function(){
+    searchInput.value = "";
+    genreFilter.value = "all";
+    watchedFilter.value = "all";
+
+    renderMovies();
+});
+
+genreFilter.addEventListener("change", function(){
+    renderMovies();
+})
+
+watchedFilter.addEventListener("change", function(){
+    renderMovies();
+})
+
+searchInput.addEventListener("input",function(){
+    renderMovies();
+})
+
+
 
 form.addEventListener("submit", function(event){
     event.preventDefault();
@@ -25,16 +61,65 @@ form.addEventListener("submit", function(event){
     }
     movies.push(movie);
 
+    saveMovies();
     renderMovies();
 
     form.reset();
+
+    
 });
+
+
+function saveMovies(){
+    localStorage.setItem("movies", JSON.stringify(movies));
+}
+
+
+function loadMovies(){
+    const saved = localStorage.getItem("movies");
+
+    if (saved === null){
+        return [];
+    }
+
+    try {
+        const data = JSON.parse(saved);
+        
+        return Array.isArray(data) ? data: [];
+    }
+
+    catch(error){
+        console.error("Ошибка", error);
+        return [];
+    }
+
+}
+
+let movies = loadMovies();
 
 
 function renderMovies(){
     movieList.innerHTML = "";
 
-    movies.forEach(function(movie, index) {
+    const text = searchInput.value.toLowerCase();
+
+    const selectedGenre = genreFilter.value;
+    const selectedStatus = watchedFilter.value;
+
+    const filteredMovies = movies.filter(function(movie){
+
+        const matchesSearch = movie.title.toLowerCase().includes(text);
+
+        const matchesGenre = selectedGenre === "all" || movie.genre === selectedGenre;
+
+        const matchesStatus = selectedStatus === "all" || 
+        (selectedStatus === "watched" && movie.watched) ||
+        (selectedStatus === "unwatched" && !movie.watched);
+
+        return matchesSearch && matchesGenre && matchesStatus;
+    });
+
+    filteredMovies.forEach(function(movie, index) {
         const card = document.createElement("div");
 
         card.classList.add("movie-card");
@@ -71,3 +156,5 @@ function renderMovies(){
         emptyMessage.hidden = movies.length > 0;
     })
 }
+
+renderMovies();
